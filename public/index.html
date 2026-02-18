@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Простой мессенджер</title>
+  </head>
+  <body>
+    <h1>Мессенджер</h1>
+
+    <form id="login-form">
+      <label>
+        Ник:
+        <input id="user-input" maxlength="20" required />
+      </label>
+      <button type="submit">Войти</button>
+    </form>
+
+    <p id="current-user"></p>
+
+    <div id="messages"></div>
+
+    <form id="send-form">
+      <input id="text-input" maxlength="500" placeholder="Сообщение" required />
+      <button type="submit">Отправить</button>
+    </form>
+
+    <script>
+      const loginForm = document.getElementById("login-form");
+      const sendForm = document.getElementById("send-form");
+      const userInput = document.getElementById("user-input");
+      const textInput = document.getElementById("text-input");
+      const messagesBox = document.getElementById("messages");
+      const currentUserText = document.getElementById("current-user");
+
+      let currentUser = "";
+      let lastId = 0;
+
+      function appendMessage(msg) {
+        const line = document.createElement("div");
+        const time = new Date(msg.time).toLocaleTimeString();
+        line.textContent = "[" + time + "] " + msg.user + ": " + msg.text;
+        messagesBox.appendChild(line);
+      }
+
+      async function loadNewMessages() {
+        try {
+          const response = await fetch("/messages?after=" + lastId);
+          const messages = await response.json();
+
+          for (const msg of messages) {
+            appendMessage(msg);
+            lastId = Math.max(lastId, msg.id);
+          }
+        } catch (err) {
+          console.error("Ошибка загрузки:", err);
+        }
+      }
+
+      loginForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const user = userInput.value.trim();
+        if (!user) return;
+
+        currentUser = user;
+        currentUserText.textContent = "Вы: " + currentUser;
+        userInput.disabled = true;
+      });
+
+      sendForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!currentUser) {
+          alert("Сначала введите ник");
+          return;
+        }
+
+        const text = textInput.value.trim();
+        if (!text) return;
+
+        try {
+          const response = await fetch("/messages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ user: currentUser, text }),
+          });
+
+          if (!response.ok) {
+            alert("Не удалось отправить");
+            return;
+          }
+
+          textInput.value = "";
+          textInput.focus();
+        } catch (err) {
+          console.error("Ошибка отправки:", err);
+        }
+      });
+
+      loadNewMessages();
+      setInterval(loadNewMessages, 1000);
+    </script>
+  </body>
+</html>

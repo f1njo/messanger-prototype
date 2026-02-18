@@ -1,0 +1,9 @@
+{
+  "name": "messanger-prototype",
+  "version": "0.0.1",
+  "private": true,
+  "description": "простой мессенджер",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
